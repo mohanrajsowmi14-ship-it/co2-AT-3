@@ -1,0 +1,372 @@
+question 1)
+The exact condition causing deadlock is circular wait combined with mutual exclusion and hold-and-wait.
+
+P1 locks R1 and waits for R2.
+P2 locks R2 and waits for R1.
+Neither process can continue because each resource is held by the other process.
+
+This creates a circular dependency:
+
+P1 → R2 → P2 → R1 → P1
+
+The wait(100 ms) increases the chance of this happening because both processes hold their first resource while waiting before requesting the second one.
+
+Optimization to Eliminate Deadlock
+
+Use a consistent resource-locking order. Both processes should acquire resources in the same order, for example R1 → R2.
+
+Process P1:
+lock(R1)
+wait(100 ms)
+lock(R2)
+critical section
+unlock(R2)
+unlock(R1)
+
+Process P2:
+lock(R1)
+wait(100 ms)
+lock(R2)
+critical section
+unlock(R2)
+unlock(R1)
+
+Now, if P1 holds R1, P2 cannot acquire R1 and therefore cannot hold R2 while waiting for R1. Thus, the circular wait condition is removed, preventing deadlock.
+
+Result: The best optimization is to enforce a global lock ordering (R1 before R2) for all processes.
+question2)
+## CPU Utilization Problem – Debugging and Optimization
+
+### 1. Problem Identification
+
+The system has **low CPU utilization (30%)** even though several processes are ready to execute. The scheduler log shows frequent transitions:
+
+**Ready → Waiting → Ready → Waiting → Ready**
+
+This indicates that processes are repeatedly being **blocked and awakened** instead of continuously using the CPU.
+
+### 2. Cause of Low CPU Utilization
+
+The main cause is likely **excessive I/O waiting or frequent blocking operations**.
+
+When a process is in the **Ready** state, it is waiting for CPU time. When it moves to **Waiting**, it is blocked until an event occurs, such as:
+
+* I/O completion
+* Semaphore availability
+* Mutex/resource availability
+* Inter-process communication
+* Excessive synchronization
+* Short time slices causing excessive context switching
+
+For example:
+
+```text
+Process → Ready
+       ↓
+     CPU assigned
+       ↓
+   Requests I/O
+       ↓
+    Waiting
+       ↓
+ I/O completed
+       ↓
+      Ready
+```
+
+If this cycle happens very frequently, the CPU may remain idle while processes are waiting for I/O or synchronization events.
+
+### 3. Process Management Analysis
+
+The scheduler should check:
+
+1. **Waiting time** – Determine why processes are entering the waiting state.
+2. **I/O frequency** – Check whether processes are performing I/O too frequently.
+3. **Context-switch rate** – Excessive switching wastes CPU time.
+4. **Time quantum** – A very small quantum can cause frequent context switches.
+5. **Lock/semaphore contention** – Processes may be waiting for shared resources.
+6. **Scheduler overhead** – Frequent process state changes increase scheduling overhead.
+
+### 4. System-Level Optimization
+
+A suitable optimization is to **reduce unnecessary blocking and context switching**.
+
+The operating system can:
+
+* Increase the **time quantum** slightly to reduce context-switch overhead.
+* Optimize I/O operations using **buffering and asynchronous I/O**.
+* Reduce unnecessary lock and semaphore contention.
+* Improve process scheduling so CPU-bound processes can execute while I/O-bound processes are waiting.
+* Use efficient synchronization mechanisms.
+
+### 5. Recommended Solution
+
+A practical system-level solution is:
+
+**Optimize I/O + increase the time quantum moderately + reduce synchronization contention.**
+
+For example:
+
+```text
+Before:
+Ready → Waiting → Ready → Waiting → Ready
+        ↑          ↑
+     frequent I/O / synchronization
+
+After:
+Ready → Running → Running → Waiting
+                    ↓
+               I/O completed
+                    ↓
+                  Ready
+```
+
+This allows processes to spend more time **running** and less time repeatedly entering the **Waiting** state.
+
+### Result
+
+The low CPU utilization is primarily caused by **frequent blocking due to I/O or synchronization**, potentially worsened by excessive context switching. By reducing unnecessary waiting, optimizing I/O, and tuning the scheduler's time quantum, **CPU utilization can be significantly improved**.
+question3)
+Your answer is **correct and well-structured** for an Operating Systems assignment. One small correction: **a short time quantum mainly causes frequent context switches; it does not directly cause a Ready → Waiting transition**. The repeated Waiting state is more strongly associated with **I/O or synchronization/resource blocking**.
+
+For submission, you can use this polished version:
+
+# CPU Utilization Problem – Debugging and Optimization
+
+## 1. Problem Identification
+
+The system has **low CPU utilization of 30%**, even though several processes are ready to execute. The scheduler log shows frequent state transitions:
+
+**Ready → Waiting → Ready → Waiting → Ready**
+
+This indicates that processes are repeatedly becoming blocked and then awakened instead of spending sufficient time in the **Running** state.
+
+## 2. Cause of Low CPU Utilization
+
+The most likely cause is **frequent I/O operations or synchronization-related blocking**.
+
+When a process is in the **Ready** state, it is waiting for CPU allocation. When it moves to the **Waiting** state, it cannot continue execution until a required event occurs.
+
+Common causes include:
+
+* I/O operations
+* Semaphore availability
+* Mutex or lock contention
+* Inter-process communication
+* Waiting for shared resources
+* Frequent synchronization operations
+
+For example:
+
+```text
+Process → Ready
+            ↓
+       CPU assigned
+            ↓
+        Running
+            ↓
+      Requests I/O
+            ↓
+         Waiting
+            ↓
+      I/O completed
+            ↓
+          Ready
+```
+
+If this cycle occurs frequently, processes spend more time waiting and less time executing. As a result, CPU utilization becomes low.
+
+## 3. Process Management Analysis
+
+The scheduler and operating system should analyze the following factors:
+
+1. **Waiting time** – Identify why processes frequently enter the Waiting state.
+2. **I/O frequency** – Check whether processes perform I/O operations too often.
+3. **Context-switch rate** – Excessive context switching can increase scheduling overhead.
+4. **Time quantum** – A very small time quantum can cause unnecessary context switches.
+5. **Lock and semaphore contention** – Processes may spend excessive time waiting for shared resources.
+6. **Scheduler overhead** – Frequent process state changes can reduce effective CPU execution time.
+
+## 4. System-Level Optimization
+
+The main optimization is to **reduce unnecessary blocking and scheduling overhead**.
+
+The operating system can:
+
+* Optimize I/O operations using **buffering and asynchronous I/O**.
+* Reduce unnecessary lock and semaphore contention.
+* Use efficient synchronization mechanisms.
+* Allow CPU-bound processes to execute while I/O-bound processes are waiting.
+* Adjust the **time quantum** appropriately to reduce excessive context switching.
+* Improve process scheduling to keep the CPU busy whenever runnable processes are available.
+
+## 5. Recommended Solution
+
+A practical system-level solution is:
+
+**Optimize I/O + reduce synchronization contention + appropriately tune the time quantum.**
+
+Before optimization:
+
+```text
+Ready → Waiting → Ready → Waiting → Ready
+         ↑          ↑
+   Frequent I/O / synchronization
+```
+
+After optimization:
+
+```text
+Ready → Running → Running → Waiting
+                    ↓
+              I/O completed
+                    ↓
+                  Ready
+```
+
+The optimized system allows processes to spend more time in the **Running** state and reduces unnecessary waiting and context-switching overhead.
+
+## Result
+
+The low CPU utilization is mainly caused by **frequent blocking due to I/O or synchronization**, with possible additional overhead from excessive context switching. By identifying the reason for the Waiting state, optimizing I/O, reducing resource contention, and appropriately tuning the scheduler, **CPU utilization can be significantly improved**.
+question 4)
+## Memory Management Problem – Page Faults
+
+### 1. Identify the Memory Issue
+
+The program has:
+
+* **Code:** 5 MB
+* **Heap:** 150 MB
+* **Stack:** 1 MB × 25 threads = **25 MB**
+* **Total estimated memory:** 5 + 150 + 25 = **180 MB**
+* **Physical RAM available:** 2 GB
+
+Since **180 MB is much smaller than 2 GB**, the problem is **not simply insufficient physical RAM**.
+
+The likely issue is **frequent page faults caused by poor memory locality or excessive memory access patterns** in the multithreaded program.
+
+Possible causes include:
+
+* Threads accessing large portions of the 150 MB heap randomly.
+* Poor **spatial and temporal locality**.
+* Frequent allocation and deallocation of heap memory.
+* Threads competing for shared memory pages.
+* Working sets of threads not fitting efficiently into CPU caches/TLBs.
+* If page faults are **minor**, they can occur even when enough RAM exists; if they are **major**, the system is having to fetch pages from storage, which is much slower.
+
+### 2. Optimization 1 – Improve Memory Locality
+
+Organize data so that threads access memory **sequentially and predictably**.
+
+For example, instead of randomly accessing a large array:
+
+```text
+Random access:
+Thread → Page 10 → Page 500 → Page 20 → Page 800
+```
+
+prefer:
+
+```text
+Sequential access:
+Thread → Page 10 → Page 11 → Page 12 → Page 13
+```
+
+This improves **spatial and temporal locality**, reducing page faults and improving cache/TLB performance.
+
+### 3. Optimization 2 – Optimize Heap and Thread Memory
+
+Reduce unnecessary heap allocations and memory usage.
+
+Possible approaches include:
+
+* Reuse allocated memory instead of repeatedly allocating/freeing it.
+* Use **memory pools** for frequently created objects.
+* Reduce the size of unnecessary data structures.
+* Avoid creating more threads than required.
+* Partition shared data so that threads work on separate regions where practical.
+
+### Conclusion
+
+The **150 MB heap is not too large for 2 GB RAM**, so the primary issue is likely **poor memory access locality and inefficient memory management**, rather than total RAM exhaustion.
+
+**Two recommended optimizations:**
+
+1. **Improve memory locality** by arranging data for sequential and cache-friendly access.
+2. **Optimize heap/thread memory usage** using memory pools, object reuse, and an appropriate number of threads.
+
+**Result:** These optimizations reduce page-fault frequency and memory-access overhead, improving overall program performance.
+
+question5)
+## Context-Switch Overhead Debugging
+
+### 1. Why Are Context Switches So High?
+
+The server performs **20,000 context switches per second**, which creates significant scheduling overhead.
+
+The main causes are:
+
+* **Very small time quantum:** The quantum is only **1 ms**, while the average CPU burst is **2 ms**. Therefore, a thread may be preempted before completing its normal CPU burst.
+* **Very high I/O wait frequency:** Threads frequently block for I/O and then become ready again, causing the scheduler to switch between threads.
+* **Preemptive scheduling:** The scheduler forcibly interrupts running threads when the 1 ms quantum expires.
+
+The execution pattern may look like:
+
+```text
+Thread A → Running (1 ms)
+              ↓
+          Preempted
+              ↓
+Thread B → Running (1 ms)
+              ↓
+          I/O wait
+              ↓
+Thread C → Running
+              ↓
+        Context switch
+```
+
+Thus, both **frequent preemption** and **frequent I/O blocking/wakeup events** contribute to the high context-switch rate.
+
+### 2. Optimization 1 – Increase the Time Quantum
+
+Increase the quantum from **1 ms to a moderate value**, such as **2–4 ms**, depending on workload characteristics.
+
+Since the average CPU burst is already **2 ms**, a 2 ms quantum may allow many threads to complete their CPU burst without being unnecessarily preempted.
+
+```text
+Before:
+1 ms quantum → frequent preemption → many context switches
+
+After:
+2–4 ms quantum → fewer unnecessary preemptions → fewer switches
+```
+
+The quantum should not be made excessively large because that could reduce responsiveness for interactive workloads.
+
+### 3. Optimization 2 – Reduce I/O Blocking Overhead
+
+Since I/O wait frequency is very high, optimize the I/O path using:
+
+* **Asynchronous/non-blocking I/O**
+* I/O buffering and batching
+* Efficient I/O scheduling
+* Reducing unnecessary blocking operations
+
+This allows threads to spend more time performing useful CPU work instead of repeatedly following:
+
+```text
+Running → Waiting → Ready → Running
+```
+
+### Result
+
+The high context-switch rate is mainly caused by the combination of a **1 ms time quantum**, **2 ms average CPU burst**, and **very frequent I/O blocking/wakeup events**.
+
+**Two recommended optimizations:**
+
+1. **Increase the time quantum moderately** to reduce unnecessary preemptions.
+2. **Optimize I/O operations** using asynchronous I/O, buffering, or batching to reduce frequent blocking and wakeups.
+
+These changes reduce scheduler overhead and allow more CPU time to be spent on actual computation.
